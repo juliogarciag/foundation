@@ -20,20 +20,23 @@ This file describes the structure the repository has and is growing into. Correc
   - Every PR's base is `main`, and tickets aim for one PR each. The PR body is `.github/pull_request_template.md` filled in, leading with a plain summary of what changed and why.
   - When the PR is ready, the result is ready to try without being asked: a dev server running from the worktree on a pinned port, with the URL and the proof in the final message.
   - Once a human has approved the PR, you merge it.
+- Sessions share one machine. Stop only the processes you started, by their PID; never `pkill` or `killall` by name, which takes down other sessions' servers. Reviewers and other read-only agents stop what they started and nothing else.
+- Before each commit, read `git status` for files a tool generated (test reports, build output, caches). They go in `.gitignore`, never in a commit.
 
 **Done means verified, with proof**
 
 - The work is done only when it has been verified in its entirety from the perspective of its highest-level user. For a user-facing change that means driving the real app, equal in scope to an end-to-end test. Passing unit tests is not that.
 - Decide what you will verify before you build, and write it in the ticket as a checklist.
-- Verification scripts and their output are working files, not part of the change. Keep them out of the PR: write them in a scratch folder, starting from a copy of `tools/verification-template/`.
+- Verification scripts and their output are working files, not part of the change. Keep them out of the PR: write them in `.scratch/` (gitignored) in the worktree, starting from a copy of `tools/verification-template/`.
 - Proof is what a reviewer looks at: screenshots, a recording when the change is in how something moves, the scripts' pass/fail output. Push it to a branch named `proof/{ticketNumber}-{ticketKebabTitle}` that is never merged, and link it from the PR by commit SHA.
-- A check that should keep holding after this ticket becomes a real test in the suite. Everything else is thrown away with the scratch folder.
+- Verification scripts are thrown away with the scratch folder. A check becomes a test in the suite only when it passes the filter in "Tests": it names a realistic regression it would catch.
 - In scripts that drive the real app, assert on the app's state, read through the debug handle below. Never assert on frame counts, pixel counts or wall-clock timing: those fail on a loaded machine and say nothing about the product. Anything timing-sensitive is tested headlessly, where time is under the test's control.
 - The final message lists every verification that was run with its result, where the proof is, and what was not verified. Do not claim a check you did not run.
 
 **Stack**
 
 - TypeScript (strict), pnpm, <bundler>, Vitest for tests, Playwright for scripts that drive the real app.
+- Node is pinned in `.tool-versions`, which asdf and CI both read. `engines` only says the oldest version that works, and a machine's default can be older than that.
 - One package: the root `package.json` holds every dependency and script.
 - Look for a library or a platform feature before hand-writing infrastructure.
 - <Fill in: frameworks, and anything deliberately not used.>
@@ -59,9 +62,9 @@ Two rules every project needs in some form:
 
 A name is read on one line of a diff by someone who cannot jump to where it is declared. The line a name stands on must be enough to know what kind of thing it is and whose it is. Lint enforces the first five.
 
-- Every function's name starts with a verb from the `VERBS` list in `eslint.config.js`: `getUser`, `buildQuery`, `isExpired`. A new verb is added there in the PR that needs it. `get` reads what is already there, `find` may return nothing, `build` and `make` put something together from arguments, `create` makes something that lives on and keeps state, `is`/`has`/`can`/`should` answer yes or no.
+- Every function's name starts with a verb from the `VERBS` list in `eslint.config.js`: `getUser`, `buildQuery`, `isExpired`. A new verb is added there in the PR that needs it. `get` reads what is already there, `find` may return nothing, `build` and `make` put something together from arguments, `create` makes something that lives on and keeps state, `is`/`has`/`can`/`should` answer yes or no. Where a framework fixes a key (`handler`, a route's name), pass a named function to it (`handler: showHome`) rather than writing an inline method under that key.
 - A boolean's name says it is one: `isReady`, `hasLoaded`, never `ready` or `loaded`.
-- A parameter is named, never destructured, and its fields are read through it: `formatUser(user)` and `user.name`.
+- A parameter is named, never destructured, and its fields are read through it: `formatUser(user)` and `user.name`. Playwright specs are the exception: Playwright hands fixtures over by destructuring (`async ({ page }) => ...`), so lint allows it in `tests/e2e/`.
 - A name is a technical term, not part of a sentence: no articles or pronouns in it.
 - A name is never a bare preposition: `position`, `start` and `end`, `min` and `max`, not `at`, `from`, `to`.
 - Prefer the usual word of the trade to a description in plain English.
@@ -102,11 +105,18 @@ Write it the way you'd tell a teammate: full sentences, "we", one idea at a time
 **Functions and exports**
 
 - A function with four or more arguments takes an options object with named fields.
-- Anything exported only for tests goes through a single `export const __testing__ = { ... }` at the bottom of the module. Lint rejects importing it outside `*.test.ts`.
+- Anything exported only for tests goes through a single `export const __testing__ = { ... }` at the bottom of the module. Lint rejects using it outside `*.test.ts`, by name or through a namespace import.
 
 **Tests**
 
-- Tests sit next to the code as `*.test.ts` and run headless.
+Tests have an ongoing cost: they are maintained, they run on every check, and they slow down every change they pin. So every test answers one question: what realistic regression would it catch? A test without an answer is not written, and one that loses its answer is deleted. The filter applies to every test, including those already in the suite.
+
+- Test behavior, not implementation: what a caller gets back (a value, a status, the data that was written), never the markup a component happens to produce or which internal functions were called.
+- Spend tests where logic is tricky: edge cases, and the different states the domain can be in. Code that is obviously right by reading it usually needs none.
+- Unit tests sit next to the code as `*.test.ts`, run headless and need no database or other service.
+- A test that needs one is an integration test, named `*.integration.test.ts`, next to the code it tests. `pnpm test:integration` runs these, apart from `pnpm check`, so their cost never blocks the other checks.
+- End-to-end tests are Playwright specs in `tests/e2e/`, few of them, for what only the real app shows. Whoever writes the first one adds `@playwright/test`, its config and a `pnpm test:e2e` command.
+- Mock as little as possible, and only just above an external network call. A mock is a `vi.fn()` with a value set per test; a mock with logic in it reimplements the code under test.
 - A test file reads top-down: imports, `describe` blocks, then fixtures and helpers under a `// ---- Helpers ----` comment.
 - `*.test.ts` is marked `linguist-generated` in `.gitattributes`, so a PR shows the product code first.
 
@@ -116,13 +126,17 @@ Write it the way you'd tell a teammate: full sentences, "we", one idea at a time
 pnpm install
 pnpm dev          # PORT=<n> pnpm dev pins the port
 pnpm test
+pnpm test:integration  # not part of pnpm check
 pnpm typecheck
 pnpm lint
 pnpm format
 pnpm check        # everything CI runs
 ```
 
-Before opening a PR, `pnpm install && pnpm check` must pass. Layout is Prettier's; every `if`, `else` and loop has braces (lint).
+Before opening a PR, `pnpm install && pnpm check` must pass, and so must `pnpm test:integration` when the PR touches code that has integration tests. Layout is Prettier's; every `if`, `else` and loop has braces (lint).
+
+- A new kind of generated file goes in `.gitignore` and `.prettierignore` before anything runs `prettier --write .`, which would otherwise reformat it.
+- `pnpm knip` fails on files and exports nothing imports. Code that lands before whatever will use it is listed as an entry in `knip.jsonc`, one file per line and never by glob, so new files are checked from the start. Whoever first imports a file removes its line.
 
 **Worktrees and ports**
 

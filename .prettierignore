@@ -3,6 +3,10 @@
 *.md
 pnpm-lock.yaml
 dist/
+.vitest/
+test-results/
+playwright-report/
+.scratch/
 .worktrees/
 .claude/
 tools/**/proof/

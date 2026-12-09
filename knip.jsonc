@@ -10,6 +10,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // Where the app starts. Change it when the project's entry is another file.
-  "entry": ["src/main.ts"],
-  "project": ["src/**/*.ts"],
+  "entry": ["src/main.ts", "tools/verification-template/verify.mjs"],
+  "project": ["src/**/*.ts", "tools/**/*.mjs"],
 }

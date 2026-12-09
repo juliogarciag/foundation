@@ -77,6 +77,28 @@ A name is read on one line of a diff by someone who cannot jump to where it is d
 5. A chain of ternaries becomes a function with one `return` per case.
 6. A comment sits directly above the line it explains.
 
+**Comments**
+
+Code has no comments unless something in it would surprise a competent reader. Before writing one, try a better name or a refactor. Reviews check. These earn a comment:
+
+- A magic constant, when no name can carry everything there is to know about the value.
+- A counterintuitive situation. Open with what normally happens, then say what happens here and why.
+- An unclear use of an interface. Say briefly what each case is for, not what the syntax does.
+- A rule from outside the code, like a tax law, that someone could break by tidying up.
+- A convoluted process that can't be refactored. Say why it can't.
+
+Write it the way you'd tell a teammate: full sentences, "we", one idea at a time. Leave out semicolons, dashes, references to other documents, and names of vendors or features the reader doesn't need. If it sounds odd read aloud, rewrite it.
+
+```ts
+// Bad: describes the syntax
+// `127.0.0.1` accepts connections from this machine only; `undefined` accepts them from any.
+
+// Good: says what we want and why
+// In development we only listen on the loopback address, so nobody else on the network can
+// reach this machine. In production we accept outside connections, because our host's proxy
+// needs to reach the app.
+```
+
 **Functions and exports**
 
 - A function with four or more arguments takes an options object with named fields.

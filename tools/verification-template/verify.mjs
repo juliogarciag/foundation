@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { setTimeout } from 'node:timers/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -71,7 +71,7 @@ async function findFailure(options) {
 }
 
 async function refuseAfterTimeout() {
-  await setTimeout(CHECK_TIMEOUT_MS, undefined, { ref: false });
+  await wait(CHECK_TIMEOUT_MS, undefined, { ref: false });
   throw new Error(`Still running after ${CHECK_TIMEOUT_MS / 1000} seconds`);
 }
 

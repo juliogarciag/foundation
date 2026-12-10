@@ -16,5 +16,12 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "eslint.config.js", "vitest.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "eslint.config.js",
+    "vitest.config.ts",
+    "vitest.integration.config.ts"
+  ],
+  "exclude": ["tests/e2e/scratch"]
 }

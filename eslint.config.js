@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
  *
  * Every function's name starts with a verb from the VERBS list below, tests included.
  *
- * `__testing__` exports may only be imported by *.test.ts files.
+ * `__testing__` exports may only be used by *.test.ts files.
  *
  * Every `if`, `else` and loop has braces, so each statement is on a line of its own.
  *
@@ -31,10 +31,16 @@ import tseslint from 'typescript-eslint';
  * files has to repeat READABLE.
  */
 
-const TESTING_IMPORT = {
-  selector: 'ImportSpecifier[imported.name="__testing__"]',
+const TESTING_ONLY_IN_TESTS = [
+  'ImportSpecifier[imported.name="__testing__"]',
+  'MemberExpression[property.name="__testing__"]',
+  'MemberExpression[property.value="__testing__"]',
+  'ObjectPattern > Property[key.name="__testing__"]',
+  'ExportNamedDeclaration[source] > ExportSpecifier[local.name="__testing__"]',
+].map((selector) => ({
+  selector,
   message: '`__testing__` exports are for *.test.ts files only.',
-};
+}));
 
 /**
  * Every function's name starts with a verb (AGENTS.md, "Naming"): the first word of the name is one
@@ -158,6 +164,17 @@ const CONDITIONS_ARE_NAMED = [
   `ConditionalExpression > UnaryExpression.test > ${JOINED}`,
 ].map((selector) => ({ selector, message: NAME_THE_CONDITION }));
 const READABLE = [...NAMING, ...CONDITIONS_ARE_NAMED];
+// Every function names its parameters. Playwright only hands a spec its fixtures when the spec
+// destructures them, so specs keep every rule but that one.
+const READABLE_E2E = [...FUNCTIONS_ARE_VERBS, ...NAMES_ARE_TERMS, ...CONDITIONS_ARE_NAMED];
+const READABLE_FILES = [
+  'src/**/*.ts',
+  '*.ts',
+  'tools/**/*.{js,mjs,ts}',
+  'scripts/**/*.{js,mjs,ts}',
+];
+const E2E_FILES = ['tests/e2e/**/*.ts'];
+const TEST_FILES = ['**/*.test.ts'];
 /** Names that mean nothing without their owner or the line before. */
 const BARE_WORDS = [
   'at',
@@ -212,28 +229,35 @@ export default defineConfig([
       '**/node_modules/**',
       '**/dist/**',
       '.worktrees/**',
-      'tools/**/proof/**',
+      'tests/e2e/scratch/**',
       'tools/**/node_modules/**',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // The root config files and the verification template run in Node. What `src` runs in is the
-    // project's to say: add its globals (globals.browser, globals.node) in a block of its own.
-    files: ['*.js', '*.ts', 'tools/**/*.{js,mjs,ts}'],
+    // The root config files, the scripts and the Playwright specs run in Node. What `src` runs in
+    // is the project's to say: add its globals (globals.browser, globals.node) in its own block.
+    files: ['*.js', '*.ts', '{tools,scripts,tests}/**/*.{js,mjs,ts}'],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['src/**/*.ts', 'tools/verification-template/**/*.mjs'],
+    files: ['**/*.{js,mjs,ts}'],
+    ignores: TEST_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...TESTING_ONLY_IN_TESTS] },
+  },
+  {
+    files: READABLE_FILES,
     rules: { 'no-restricted-syntax': ['error', ...READABLE] },
   },
-  // `__testing__` exports exist for tests only. This block replaces the rule's whole setting for
-  // the files it matches, so it repeats READABLE.
   {
-    files: ['src/**/*.ts'],
-    ignores: ['**/*.test.ts'],
-    rules: { 'no-restricted-syntax': ['error', TESTING_IMPORT, ...READABLE] },
+    files: READABLE_FILES,
+    ignores: TEST_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...TESTING_ONLY_IN_TESTS, ...READABLE] },
+  },
+  {
+    files: E2E_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...TESTING_ONLY_IN_TESTS, ...READABLE_E2E] },
   },
   {
     // Layout is Prettier's (`pnpm format`). Prettier keeps an `if` without braces as it is, so lint

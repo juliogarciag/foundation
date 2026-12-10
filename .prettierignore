@@ -1,4 +1,4 @@
-# Formatted: the source, the root config files, the verification template.
+# Formatted: the source, the root config files, the tests.
 # Not formatted: prose (its line breaks are the author's) and generated files.
 *.md
 pnpm-lock.yaml
@@ -6,7 +6,6 @@ dist/
 .vitest/
 test-results/
 playwright-report/
-.scratch/
+/tests/e2e/scratch/
 .worktrees/
 .claude/
-tools/**/proof/

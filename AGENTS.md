@@ -27,15 +27,15 @@ This file describes the structure the repository has and is growing into. Correc
 
 - The work is done only when it has been verified in its entirety from the perspective of its highest-level user. For a user-facing change that means driving the real app, equal in scope to an end-to-end test. Passing unit tests is not that.
 - Decide what you will verify before you build, and write it in the ticket as a checklist.
-- Verification scripts and their output are working files, not part of the change. Keep them out of the PR: write them in `.scratch/` (gitignored) in the worktree, starting from a copy of `tools/verification-template/`.
+- Verification scripts and their output are working files, not part of the change. Keep them out of the PR: write them as Playwright specs in `tests/e2e/scratch/` (gitignored), on the same config and fixtures as the real ones.
 - Proof is what a reviewer looks at: screenshots, a recording when the change is in how something moves, the scripts' pass/fail output. Push it to a branch named `proof/{ticketNumber}-{ticketKebabTitle}` that is never merged, and link it from the PR by commit SHA.
-- Verification scripts are thrown away with the scratch folder. A check becomes a test in the suite only when it passes the filter in "Tests": it names a realistic regression it would catch.
+- Verification scripts are thrown away with the scratch folder. A check becomes a test in the suite, by moving up into `tests/e2e/`, only when it passes the filter in "Tests": it names a realistic regression it would catch.
 - In scripts that drive the real app, assert on the app's state, read through the debug handle below. Never assert on frame counts, pixel counts or wall-clock timing: those fail on a loaded machine and say nothing about the product. Anything timing-sensitive is tested headlessly, where time is under the test's control.
 - The final message lists every verification that was run with its result, where the proof is, and what was not verified. Do not claim a check you did not run.
 
 **Stack**
 
-- TypeScript (strict), pnpm, <bundler>, Vitest for tests, Playwright for scripts that drive the real app.
+- TypeScript (strict), pnpm, <bundler>, Vitest for tests, Playwright Test for anything that drives the real app.
 - Node is pinned in `.tool-versions`, which asdf and CI both read. `engines` only says the oldest version that works, and a machine's default can be older than that.
 - One package: the root `package.json` holds every dependency and script.
 - Look for a library or a platform feature before hand-writing infrastructure.
@@ -46,7 +46,7 @@ This file describes the structure the repository has and is growing into. Correc
 ```
 <Fill in: one line per folder that has a rule attached to it.>
 docs/decisions/                 Architecture decision records.
-tools/verification-template/    The maintained starting point for a ticket's verification scripts.
+tests/e2e/                      Playwright specs. `scratch/` inside it is gitignored, for a ticket's own checks.
 ```
 
 **Architecture rules (non-negotiable)**
@@ -115,7 +115,7 @@ Tests have an ongoing cost: they are maintained, they run on every check, and th
 - Spend tests where logic is tricky: edge cases, and the different states the domain can be in. Code that is obviously right by reading it usually needs none.
 - Unit tests sit next to the code as `*.test.ts`, run headless and need no database or other service.
 - A test that needs one is an integration test, named `*.integration.test.ts`, next to the code it tests. `pnpm test:integration` runs these, apart from `pnpm check`, so their cost never blocks the other checks.
-- End-to-end tests are Playwright specs in `tests/e2e/`, few of them, for what only the real app shows. Whoever writes the first one adds `@playwright/test`, its config and a `pnpm test:e2e` command.
+- End-to-end tests are Playwright specs in `tests/e2e/`, few of them, for what only the real app shows. The first ticket that needs a spec, scratch or kept, adds `@playwright/test`, its config, a fixture that fails a spec on uncaught browser errors, and a `pnpm test:e2e` command that leaves `scratch/` out.
 - Mock as little as possible, and only just above an external network call. A mock is a `vi.fn()` with a value set per test; a mock with logic in it reimplements the code under test.
 - A test file reads top-down: imports, `describe` blocks, then fixtures and helpers under a `// ---- Helpers ----` comment.
 - `*.test.ts` is marked `linguist-generated` in `.gitattributes`, so a PR shows the product code first.

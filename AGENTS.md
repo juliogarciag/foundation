@@ -20,6 +20,7 @@ This file describes the structure the repository has and is growing into. Correc
   - Every PR's base is `main`, and tickets aim for one PR each. The PR body is `.github/pull_request_template.md` filled in, leading with a plain summary of what changed and why.
   - When the PR is ready, the result is ready to try without being asked: a dev server running from the worktree on a pinned port, with the URL and the proof in the final message.
   - Once a human has approved the PR, you merge it.
+  - Once the PR is merged or closed, stop every process you started for the ticket (the dev server left for the human, watchers, test servers) by its PID, and check that nothing is still listening on the ticket's ports, so the session can be archived. The worktree stays; `/clean-worktrees` removes it.
 - Sessions share one machine. Stop only the processes you started, by their PID; never `pkill` or `killall` by name, which takes down other sessions' servers. Reviewers and other read-only agents stop what they started and nothing else.
 - Before each commit, read `git status` for files a tool generated (test reports, build output, caches). They go in `.gitignore`, never in a commit.
 

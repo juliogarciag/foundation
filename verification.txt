@@ -1,0 +1,12 @@
+== preview
+REMOVE  .worktrees/comments-guideline       PR merged (#1)
+keep    .worktrees/2-clean-worktrees-skill  current directory
+1 to remove, 1 to keep.
+Removing a worktree deletes its ignored files too (node_modules, .env, logs). Branches stay.
+To remove them: node .claude/skills/clean-worktrees/clean-worktrees.ts --age-days 7 --remove -- comments-guideline
+== probe, default age
+keep    .worktrees/probe-untracked          no PR or ticket, 0d old (< 7d)
+== probe, remove with age 0
+removed: .worktrees/probe-untracked (its branch stays)
+== branch survives
+  probe-untracked

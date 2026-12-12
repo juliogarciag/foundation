@@ -106,6 +106,8 @@ const VERBS = [
   'clamp',
   'wait',
   'check',
+  'escape',
+  'format',
   'summarize',
 ];
 const NOT_A_VERB = `/^(?!_*(?:${VERBS.join('|')})(?:[A-Z0-9_]|$))/`;
@@ -169,6 +171,7 @@ const READABLE = [...NAMING, ...CONDITIONS_ARE_NAMED];
 const READABLE_E2E = [...FUNCTIONS_ARE_VERBS, ...NAMES_ARE_TERMS, ...CONDITIONS_ARE_NAMED];
 const READABLE_FILES = [
   'src/**/*.ts',
+  '.claude/skills/**/*.ts',
   '*.ts',
   'tools/**/*.{js,mjs,ts}',
   'scripts/**/*.{js,mjs,ts}',
@@ -236,9 +239,10 @@ export default defineConfig([
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // The root config files, the scripts and the Playwright specs run in Node. What `src` runs in
-    // is the project's to say: add its globals (globals.browser, globals.node) in its own block.
-    files: ['*.js', '*.ts', '{tools,scripts,tests}/**/*.{js,mjs,ts}'],
+    // The root config files, the scripts, the skills' scripts and the Playwright specs run in
+    // Node. What `src` runs in is the project's to say: add its globals (globals.browser,
+    // globals.node) in its own block.
+    files: ['*.js', '*.ts', '{tools,scripts,tests,.claude/skills}/**/*.{js,mjs,ts}'],
     languageOptions: { globals: globals.node },
   },
   {

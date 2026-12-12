@@ -140,7 +140,7 @@ Before opening a PR, `pnpm install && pnpm check` must pass, and so must `pnpm t
 
 **Worktrees and ports**
 
-- Each ticket's worktree lives under `.worktrees/` (gitignored) and needs its own `pnpm install`.
+- Each ticket's worktree lives under `.worktrees/` (gitignored) and needs its own `pnpm install`. `/clean-worktrees` removes the ones whose PR and ticket are finished.
 - Nothing hardcodes a port. Pick one per ticket that no other session is likely to use (for example `5200 + ticketNumber`), and use different ports for verification scripts than for the server left running for the human.
 - Put the exact `PORT=<n> pnpm dev` line in the final message so the human can restart it.
 

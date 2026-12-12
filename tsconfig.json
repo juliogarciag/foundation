@@ -21,7 +21,8 @@
     "tests",
     "eslint.config.js",
     "vitest.config.ts",
-    "vitest.integration.config.ts"
+    "vitest.integration.config.ts",
+    ".claude/skills"
   ],
   "exclude": ["tests/e2e/scratch"]
 }

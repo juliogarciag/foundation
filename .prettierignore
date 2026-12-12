@@ -8,4 +8,4 @@ test-results/
 playwright-report/
 /tests/e2e/scratch/
 .worktrees/
-.claude/
+.claude/*.json

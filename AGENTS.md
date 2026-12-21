@@ -72,6 +72,7 @@ A name is read on one line of a diff by someone who cannot jump to where it is d
 - Prefer the usual word of the trade to a description in plain English.
 - Name a function by what the caller gets, not by how it works inside. If you cannot, it is probably doing two things: split it.
 - Spell names out: `pendingRequests`, not `pending`; `translation`, not `t`.
+- Code that is not product code has a very explicit name that shows why it is not product code: `exposeDebugState`, not `exposeState`, for a function that only exists so tests and debugging scripts can read the app's state.
 
 **Conditions**
 
@@ -80,7 +81,6 @@ A name is read on one line of a diff by someone who cannot jump to where it is d
 3. When there is an `else`, the `if` tests the positive case (lint).
 4. A branch that ends the function returns; what follows is not nested in an `else` (lint).
 5. A chain of ternaries becomes a function with one `return` per case.
-6. A comment sits directly above the line it explains.
 
 **Comments**
 
@@ -91,6 +91,8 @@ Code has no comments unless something in it would surprise a competent reader. B
 - An unclear use of an interface. Say briefly what each case is for, not what the syntax does.
 - A rule from outside the code, like a tax law, that someone could break by tidying up.
 - A convoluted process that can't be refactored. Say why it can't.
+
+A comment sits directly above the line it explains: the constant, check or call itself, not the method or class around it. When a value needs explaining, give it a named constant and put the comment above that.
 
 Write it the way you'd tell a teammate: full sentences, "we", one idea at a time. Leave out semicolons, dashes, references to other documents, and names of vendors or features the reader doesn't need. If it sounds odd read aloud, rewrite it.
 

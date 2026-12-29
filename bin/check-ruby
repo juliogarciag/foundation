@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Every Ruby check that CI runs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bundle exec rubocop
+bundle exec rspec
+bundle exec bundler-audit check --update

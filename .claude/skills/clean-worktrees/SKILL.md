@@ -30,4 +30,4 @@ merged or closed and contains the worktree's HEAD, and its ticket (the issue num
 of the name) is closed. A worktree with neither is finished after the given age. Anything it can't
 check, any uncommitted file, a process running inside, or a lock keeps the worktree. It never uses
 `--force` and never deletes a branch. To bring one back: `git worktree add .worktrees/<slug> <slug>`,
-then `pnpm install`.
+then install its dependencies.

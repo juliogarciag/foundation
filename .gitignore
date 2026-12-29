@@ -1,9 +1,19 @@
+# only: typescript
 node_modules/
 dist/
 .vitest/
 test-results/
 playwright-report/
 /tests/e2e/scratch/
+# end only
+# only: ruby
+.bundle/
+/vendor/bundle/
+/tmp/
+# end only
+# only: ruby without typescript
+/spec/system/scratch/
+# end only
 .worktrees/
 *.log
 .DS_Store

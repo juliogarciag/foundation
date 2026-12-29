@@ -1,4 +1,4 @@
 nodejs 24.22.1
-# only: ruby
+# only: ruby backend
 ruby 4.0.10
 # end only

@@ -3,22 +3,13 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-type Language = 'typescript' | 'ruby';
+type Backend = 'ruby' | 'typescript';
 
-type Answers = { languages: Language[]; reviewCount: number };
+type Answers = { backend: Backend; reviewCount: number };
 
-const LANGUAGE_FILES: Record<Language, string[]> = {
-  typescript: [
-    '.prettierignore',
-    '.prettierrc.json',
-    'eslint.config.js',
-    'knip.jsonc',
-    'package.json',
-    'pnpm-lock.yaml',
-    'tsconfig.json',
-    'vitest.config.ts',
-    'vitest.integration.config.ts',
-  ],
+// Files that only one backend needs. The frontend and the end-to-end tests are TypeScript in every
+// project, so a TypeScript backend adds none of its own.
+const BACKEND_FILES: Record<Backend, string[]> = {
   ruby: [
     '.rspec',
     '.rubocop.yml',
@@ -28,8 +19,9 @@ const LANGUAGE_FILES: Record<Language, string[]> = {
     'spec',
     'tools/rubocop',
   ],
+  typescript: [],
 };
-const LANGUAGES = Object.keys(LANGUAGE_FILES) as Language[];
+const BACKENDS = Object.keys(BACKEND_FILES) as Backend[];
 const SETUP_FOLDER = '.claude/skills/set-up-project';
 const SKIPPED_FOLDERS = ['.git', '.worktrees', 'node_modules', 'worktrees'];
 
@@ -42,26 +34,26 @@ const REVIEWS_BY_COUNT = new Map([
 
 const COMMENT_START = String.raw`^\s*(?:<!--|#|//)\s*`;
 const COMMENT_END = String.raw`\s*(?:-->)?\s*$`;
-const BLOCK_START = new RegExp(`${COMMENT_START}only: (\\w+)(?: without (\\w+))?${COMMENT_END}`);
+const BLOCK_START = new RegExp(
+  `${COMMENT_START}only: (${BACKENDS.join('|')}|foundation)(?: backend)?${COMMENT_END}`,
+);
 const BLOCK_END = new RegExp(`${COMMENT_START}end only${COMMENT_END}`);
 const FOUNDATION_REPOSITORY = /[:/]juliogarciag\/foundation(?:\.git)?\/?$/;
 
 function readAnswers(): Answers {
   const { values } = parseArgs({
-    options: { languages: { type: 'string' }, reviews: { type: 'string' } },
+    options: { backend: { type: 'string' }, reviews: { type: 'string' } },
   });
-  const requestedNames = (values.languages ?? '').split(',').map((name) => name.trim());
-  const languages = LANGUAGES.filter((language) => requestedNames.includes(language));
-  const hasOnlyKnownLanguages = languages.length === requestedNames.length;
-  if (!hasOnlyKnownLanguages) {
-    throw new Error(`--languages takes one or more of ${LANGUAGES.join(',')}, each once.`);
+  const backend = BACKENDS.find((name) => name === values.backend);
+  if (!backend) {
+    throw new Error(`--backend takes one of ${BACKENDS.join(', ')}.`);
   }
 
   const reviewCount = Number(values.reviews);
   if (!REVIEWS_BY_COUNT.has(reviewCount)) {
     throw new Error(`--reviews takes one of ${[...REVIEWS_BY_COUNT.keys()].join(', ')}.`);
   }
-  return { languages, reviewCount };
+  return { backend, reviewCount };
 }
 
 function assertProjectFolder() {
@@ -84,11 +76,6 @@ function findTextFiles(folder: string): string[] {
   });
 }
 
-function isBlockKept(blockStart: RegExpMatchArray, languages: string[]) {
-  const [, included, excluded] = blockStart;
-  return languages.includes(included) && !languages.includes(excluded);
-}
-
 function buildProjectText(filePath: string, foundationText: string, answers: Answers) {
   const keptLines: string[] = [];
   let isInsideBlock = false;
@@ -106,7 +93,7 @@ function buildProjectText(filePath: string, foundationText: string, answers: Ans
 
     if (blockStart) {
       isInsideBlock = true;
-      isKept = isBlockKept(blockStart, answers.languages);
+      isKept = blockStart[1] === answers.backend;
     } else if (isBlockEnd) {
       isInsideBlock = false;
       isKept = true;
@@ -123,10 +110,10 @@ function buildProjectText(filePath: string, foundationText: string, answers: Ans
 }
 
 function setUpProject(answers: Answers) {
-  const removedLanguages = LANGUAGES.filter((language) => !answers.languages.includes(language));
+  const removedBackends = BACKENDS.filter((backend) => backend !== answers.backend);
   const removedPaths = [
     SETUP_FOLDER,
-    ...removedLanguages.flatMap((language) => LANGUAGE_FILES[language]),
+    ...removedBackends.flatMap((backend) => BACKEND_FILES[backend]),
   ];
   const isRemoved = (filePath: string) =>
     removedPaths.some((removed) => filePath === removed || filePath.startsWith(`${removed}/`));
@@ -158,7 +145,7 @@ try {
   const answers = readAnswers();
   assertProjectFolder();
   setUpProject(answers);
-  console.log(`Set up for ${answers.languages.join(' and ')}. Left to fill in:`);
+  console.log(`Set up with a ${answers.backend} backend. Left to fill in:`);
   console.log(findPlaceholders().join('\n'));
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

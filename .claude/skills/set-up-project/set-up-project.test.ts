@@ -11,38 +11,35 @@ afterEach(() => {
 });
 
 describe('setting up a project', () => {
-  it.each([
-    {
-      languages: 'typescript',
-      keptFile: 'package.json',
-      removedFile: 'Gemfile',
-      foreignWords: /ruby|rubocop|\brspec|rails|gemfile|bundle /i,
-    },
-    {
-      languages: 'ruby',
-      keptFile: 'Gemfile',
-      removedFile: 'package.json',
-      foreignWords: /typescript|pnpm|eslint|prettier|playwright|vitest|\.test\.ts/i,
-    },
-  ])('keeps nothing about the other language with only $languages', (project) => {
+  it('keeps nothing about Ruby with a TypeScript backend', () => {
     const folder = createFoundationCopy();
 
-    expect(runSetup(folder, ['--languages', project.languages, '--reviews', '1']).status).toBe(0);
+    expect(runSetup(folder, ['--backend', 'typescript', '--reviews', '1']).status).toBe(0);
 
-    expect(existsSync(path.join(folder, project.keptFile))).toBe(true);
-    expect(existsSync(path.join(folder, project.removedFile))).toBe(false);
-    const foreignLines = readRules(folder)
+    const rubyLines = readRules(folder)
       .split('\n')
-      .filter((line) => project.foreignWords.test(line));
-    expect(foreignLines).toEqual([]);
+      .filter((line) => /ruby|rubocop|\brspec|rails|gemfile|bundle /i.test(line));
+    expect(rubyLines).toEqual([]);
+    expect(existsSync(path.join(folder, 'Gemfile'))).toBe(false);
   });
 
-  it.each(['typescript', 'ruby', 'typescript,ruby'])(
-    'leaves no marker, no notice and no setup with %s',
-    (languages) => {
+  it('keeps TypeScript and Playwright next to a Ruby backend', () => {
+    const folder = createFoundationCopy();
+
+    expect(runSetup(folder, ['--backend', 'ruby', '--reviews', '1']).status).toBe(0);
+
+    expect(readRules(folder)).toContain('Playwright specs in `tests/e2e/`');
+    expect(readRules(folder)).toContain('In Ruby, follow');
+    expect(existsSync(path.join(folder, 'Gemfile'))).toBe(true);
+    expect(existsSync(path.join(folder, 'package.json'))).toBe(true);
+  });
+
+  it.each(['typescript', 'ruby'])(
+    'leaves no marker, no notice and no setup with a %s backend',
+    (backend) => {
       const folder = createFoundationCopy();
 
-      runSetup(folder, ['--languages', languages, '--reviews', '2']);
+      runSetup(folder, ['--backend', backend, '--reviews', '2']);
 
       const rules = readRules(folder);
       expect(rules).toContain('Every ticket gets two independent reviews');
@@ -55,15 +52,15 @@ describe('setting up a project', () => {
     const folder = createFoundationCopy();
     const foundationRules = readRules(folder);
 
-    expect(runSetup(folder, ['--languages', 'python', '--reviews', '1']).status).toBe(1);
-    expect(runSetup(folder, ['--languages', 'ruby', '--reviews', '9']).status).toBe(1);
+    expect(runSetup(folder, ['--backend', 'python', '--reviews', '1']).status).toBe(1);
+    expect(runSetup(folder, ['--backend', 'ruby', '--reviews', '9']).status).toBe(1);
     expect(readRules(folder)).toBe(foundationRules);
 
-    appendFileSync(path.join(folder, 'README.md'), '<!-- only: ruby -->\n');
+    appendFileSync(path.join(folder, 'README.md'), '<!-- only: ruby backend -->\n');
     const brokenRules = readRules(folder);
-    expect(runSetup(folder, ['--languages', 'ruby', '--reviews', '1']).status).toBe(1);
+    expect(runSetup(folder, ['--backend', 'ruby', '--reviews', '1']).status).toBe(1);
     expect(readRules(folder)).toBe(brokenRules);
-    expect(existsSync(path.join(folder, 'package.json'))).toBe(true);
+    expect(existsSync(path.join(folder, 'Gemfile'))).toBe(true);
   });
 
   it('refuses to run while origin is still the foundation', () => {
@@ -72,7 +69,7 @@ describe('setting up a project', () => {
     spawnSync('git', ['init', '-q'], { cwd: folder });
     spawnSync('git', ['remote', 'add', 'origin', origin], { cwd: folder });
 
-    const setup = runSetup(folder, ['--languages', 'ruby', '--reviews', '1']);
+    const setup = runSetup(folder, ['--backend', 'ruby', '--reviews', '1']);
 
     expect(setup.status).toBe(1);
     expect(setup.stderr).toContain('origin is still the foundation');

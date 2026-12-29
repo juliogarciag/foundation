@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # only: typescript
   typescript:
     runs-on: ubuntu-latest
     steps:
@@ -29,8 +28,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm knip
-  # end only
-  # only: ruby
+  # only: ruby backend
   ruby:
     runs-on: ubuntu-latest
     steps:

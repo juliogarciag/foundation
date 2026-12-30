@@ -1,0 +1,104 @@
+# Rails' own style, plus the rules of AGENTS.md that a tool can check.
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+require:
+  - ./tools/rubocop/method_verb.rb
+  - ./tools/rubocop/name_with_context.rb
+  - ./tools/rubocop/named_condition.rb
+
+AllCops:
+  Exclude:
+    - 'bin/*'
+    - 'db/schema.rb'
+    - 'node_modules/**/*'
+    - 'tmp/**/*'
+    - 'vendor/**/*'
+    - '.worktrees/**/*'
+    - '.claude/worktrees/**/*'
+
+# ---- Conditions ----
+
+Project/NamedCondition:
+  Enabled: true
+
+Style/NegatedIfElseCondition:
+  Enabled: true
+
+Style/UnlessElse:
+  Enabled: true
+
+Style/GuardClause:
+  Enabled: true
+  MinBodyLength: 3
+
+Style/NestedTernaryOperator:
+  Enabled: true
+
+# ---- Names ----
+
+# A new verb is added here in the PR that needs it, so the list stays a decision.
+Project/MethodVerb:
+  Enabled: true
+  Verbs:
+    [
+      add,
+      build,
+      calculate,
+      check,
+      convert,
+      count,
+      create,
+      fetch,
+      find,
+      format,
+      get,
+      list,
+      load,
+      make,
+      measure,
+      move,
+      parse,
+      read,
+      refuse,
+      remove,
+      render,
+      report,
+      save,
+      search,
+      send,
+      unwrap,
+      update,
+      write,
+    ]
+  # Ruby, Rails or RuboCop decide these names.
+  AllowedNames: [as_json, call, initialize, on_def, on_defs, on_if, on_lvasgn, on_send]
+
+Project/NameWithContext:
+  Enabled: true
+  BareWords: [chosen, current, fresh, key, loaded, pending, recent, saved]
+
+Naming/PredicatePrefix:
+  Enabled: true
+
+Naming/AccessorMethodName:
+  Enabled: true
+
+# ---- Methods ----
+
+# Four or more arguments are keyword arguments.
+Metrics/ParameterLists:
+  Enabled: true
+  Max: 3
+  CountKeywordArgs: false
+
+# ---- Mistakes and layout ----
+
+Lint/UselessAssignment:
+  Enabled: true
+
+Lint/ShadowingOuterLocalVariable:
+  Enabled: true
+
+Layout/LineLength:
+  Enabled: true
+  Max: 100

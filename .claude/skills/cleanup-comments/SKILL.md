@@ -14,9 +14,13 @@ Clean up the comments in the code the user names. Behavior stays exactly the sam
 
 Leave these alone:
 
-- Comments a tool reads: `eslint-disable`, `@ts-expect-error`, `prettier-ignore`, `@vitest-environment`,
-  `/// <reference>`, shebangs, licenses. A reason written next to one counts as a comment.
-- Section markers AGENTS.md asks for, such as `// ---- Helpers ----` in tests.
+- Comments a tool reads, shebangs and licenses. A reason written next to one counts as a comment.
+  In TypeScript those are `eslint-disable`, `@ts-expect-error`, `prettier-ignore`,
+  `@vitest-environment` and `/// <reference>`.
+<!-- only: ruby backend -->
+  In Ruby those are `rubocop:disable` and `frozen_string_literal`.
+<!-- end only -->
+- Section markers AGENTS.md asks for, such as `---- Helpers ----` in tests.
 - Generated and vendored files, and migrations that are already merged.
 
 ## 2. Read the rules
@@ -51,6 +55,9 @@ report it. When a comment contradicts the code, leave it as it is and report it 
 - Read the whole diff. Every change is a comment or a rename you can name.
 - Read each rewritten comment as if you'd never seen the code. If it sounds odd, rewrite it.
 - Run `pnpm check`.
+<!-- only: ruby backend -->
+- Run `bin/check-ruby`.
+<!-- end only -->
 
 ## 5. Report
 

@@ -4,6 +4,11 @@ dist/
 test-results/
 playwright-report/
 /tests/e2e/scratch/
+# only: ruby backend
+.bundle/
+/vendor/bundle/
+/tmp/
+# end only
 .worktrees/
 *.log
 .DS_Store

@@ -19,11 +19,11 @@ Size: <Small | Medium | Large> (<one-line reason>)
 
 ## Reviews
 
-<!-- How many independent reviews ran, each must-fix finding and how it was resolved (say so when the last fix was not reviewed again), what happened to the should-fix findings, and whether a security pass ran and what it found. -->
+<!-- How many independent reviews ran, and for a Large ticket what the one that looks only at what can't be undone said. Then each must-fix finding and how it was resolved (say so when the last fix was not reviewed again), what happened to the should-fix findings, and whether a security pass ran and what it found. -->
 
 ## Try it
 
-<!-- The URL of the dev server left running and the exact `PORT=<n> pnpm dev` line that restarts it, or the other command that runs the change. -->
+<!-- The URL of the dev server left running and the exact command that restarts it, port included, or the other command that runs the change. -->
 
 ## Not in this PR
 
